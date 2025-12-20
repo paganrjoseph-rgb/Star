@@ -1,0 +1,233 @@
+import pandas as pd
+import matplotlib.pyplot as plt
+import colorsys
+
+# -----------------------------
+# Load the data
+# -----------------------------
+crime_df = pd.read_csv('group_crimes_2021.csv')
+gdp_df = pd.read_csv('gdp_2021.csv', sep=';')   # GDP file uses semicolon separator
+country_df = pd.read_csv('country.csv', sep=';')
+
+# -----------------------------
+# Merge datasets
+# -----------------------------
+merged_df = pd.merge(crime_df, gdp_df, on='country_code')
+merged_df = pd.merge(
+    merged_df,
+    country_df[['country_code']],
+    on='country_code'
+)
+
+# Remove rows with missing values
+merged_df = merged_df.dropna(subset=['GDP', 'criminal_rate'])
+
+# Reset index so colors align correctly
+merged_df = merged_df.reset_index(drop=True)
+
+# -----------------------------
+# Create unique color per country
+# -----------------------------
+num_countries = len(merged_df)
+colors = plt.cm.viridis(np.linspace(0, 1, num_countries))
+
+# -----------------------------
+# Scatter plot
+# -----------------------------
+plt.figure(figsize=(12, 8))
+scatter = plt.scatter(
+    merged_df['GDP'],
+    merged_df['criminal_rate'],
+    c=range(num_countries),
+    cmap='viridis',
+    alpha=0.7
+)
+
+plt.xlabel('GDP')
+plt.ylabel('Crime Rate')
+plt.title('Scatter Plot of GDP vs Crime Rate by Country (2021)')
+plt.colorbar(scatter, label='Country Index (Arbitrary Order)')
+plt.grid(True)
+
+plt.show()
+
+# -----------------------------
+# Save color key to file
+# -----------------------------
+with open('color_key.txt', 'w') as f:
+    f.write("Color Key for Scatter Plot\n")
+    f.write("Country Code : RGBA Color\n\n")
+    for i, row in merged_df.iterrows():
+        f.write(f"{row['country_code']} : {colors[i]}\n")
+
+print("Color key saved to color_key.txt")
+#Bar
+# Path to the dataset
+dataset_path = "/Users/josephraymondpagan/.cache/kagglehub/datasets/franllamas/crime-rate-and-gdp-datasets-2021-and-2023/versions/1"
+
+
+# Load data
+country_df = pd.read_csv(f"{dataset_path}/country.csv", sep=';')
+criminality_df = pd.read_csv(f"{dataset_path}/criminality_2021.csv", sep=';')
+gdp_df = pd.read_csv(f"{dataset_path}/gdp_2021.csv", sep=';')
+
+
+# Merge data
+merged_df = country_df.merge(criminality_df, on='country_code').merge(gdp_df, on='country_code')
+
+
+# Select relevant columns: Country, selected crimes, GDP
+selected_crimes = ['Criminality', 'Human trafficking', 'Arms trafficking', 'Heroin trade', 'Cocaine trade']
+plot_df = merged_df[['Country'] + selected_crimes + ['GDP']].dropna()
+
+
+# Calculate total crime and select top 10 countries with most crimes
+plot_df['total_crime'] = plot_df[selected_crimes].sum(axis=1)
+plot_df = plot_df.nlargest(10, 'total_crime').reset_index(drop=True)
+
+
+# Sort by country name for consistent color assignment
+plot_df = plot_df.sort_values('Country').reset_index(drop=True)
+
+
+# Create unique solid color per country using HSV
+num_countries = len(plot_df)
+colors = []
+for i in range(num_countries):
+   hue = i / num_countries  # Evenly space hues
+   rgb = colorsys.hsv_to_rgb(hue, 0.8, 0.8)  # High saturation and value for bright colors
+   colors.append(rgb)
+
+
+plot_df['color'] = colors
+
+
+# Assign y positions for crime types
+y_pos = {crime: i for i, crime in enumerate(selected_crimes)}
+
+
+# Sort by GDP descending
+plot_df = plot_df.sort_values('GDP', ascending=False).reset_index(drop=True)
+
+
+# Plot
+plt.figure(figsize=(16, 8))
+bar_width = 0.15
+scale = 100  # Scale to make bars longer
+for i, row in plot_df.iterrows():
+   for j, crime in enumerate(selected_crimes):
+       x_pos = i + (j * bar_width)
+       label = row['Country'] if j == 0 else ""
+       plt.bar(x=x_pos, height=row[crime] * scale, color=row['color'], width=bar_width, alpha=0.7, label=label)
+
+
+plt.xticks([i + (len(selected_crimes) * bar_width) / 2 for i in range(len(plot_df))], plot_df['Country'], rotation=45)
+plt.xlabel('Countries (sorted by GDP descending)')
+plt.ylabel('Crime Values (scaled)')
+plt.title('Top 10 Countries by Crime - Crime Types by Country, Colored by Country')
+plt.text(0.02, 0.98, 'Crime Types (left to right per country): Criminality, Human trafficking, Arms trafficking, Heroin trade, Cocaine trade', transform=plt.gca().transAxes, fontsize=10, verticalalignment='top', bbox=dict(boxstyle='round', facecolor='wheat', alpha=0.5))
+plt.legend(loc='center left', bbox_to_anchor=(1, 0.5), fontsize=8, ncol=2)
+plt.grid(True)
+plt.tight_layout()
+plt.savefig('bar_chart_top_crime_countries.png', bbox_inches='tight')
+plt.show()
+
+
+# Save color key
+with open('color_key_unique.txt', 'w') as f:
+   f.write("Color Key: Country - RGB Color\n\n")
+   for i, row in plot_df.iterrows():
+       f.write(f"{row['Country']} : {colors[i]}\n")
+
+
+print("Plot saved as bar_chart_crime_gdp.png")
+print("Color key saved as color_key_unique.txt")
+
+
+
+#Pi 
+
+# Path to the dataset
+dataset_path = "/Users/josephraymondpagan/.cache/kagglehub/datasets/franllamas/crime-rate-and-gdp-datasets-2021-and-2023/versions/1"
+
+
+# Load data
+country_df = pd.read_csv(f"{dataset_path}/country.csv", sep=';')
+criminality_df = pd.read_csv(f"{dataset_path}/criminality_2021.csv", sep=';')
+gdp_df = pd.read_csv(f"{dataset_path}/gdp_2021.csv", sep=';')
+
+
+# Merge data
+merged_df = country_df.merge(criminality_df, on='country_code').merge(gdp_df, on='country_code')
+
+
+# Select relevant columns: Country, selected crimes, GDP
+selected_crimes = ['Criminality', 'Human trafficking', 'Arms trafficking', 'Heroin trade', 'Cocaine trade']
+plot_df = merged_df[['Country'] + selected_crimes + ['GDP']].dropna()
+
+
+# Calculate total crime and select top 10 countries with most crimes
+plot_df['total_crime'] = plot_df[selected_crimes].sum(axis=1)
+plot_df = plot_df.nlargest(10, 'total_crime').reset_index(drop=True)
+
+
+# Sort by country name for consistent color assignment
+plot_df = plot_df.sort_values('Country').reset_index(drop=True)
+
+
+# Create unique solid color per country using HSV
+num_countries = len(plot_df)
+colors = []
+for i in range(num_countries):
+   hue = i / num_countries  # Evenly space hues
+   rgb = colorsys.hsv_to_rgb(hue, 0.8, 0.8)  # High saturation and value for bright colors
+   colors.append(rgb)
+
+
+plot_df['color'] = colors
+
+
+# Assign y positions for crime types
+y_pos = {crime: i for i, crime in enumerate(selected_crimes)}
+
+
+# Select the countries with the highest and lowest GDP
+plot_df = merged_df[['Country'] + selected_crimes + ['GDP']].dropna()
+highest = plot_df.loc[plot_df['GDP'].idxmax()]
+lowest = plot_df.loc[plot_df['GDP'].idxmin()]
+
+
+# Colors for crime types
+crime_colors_list = ['red', 'blue', 'green', 'orange', 'purple']
+
+
+# Plot pie charts side by side
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(16, 8))
+
+
+# Highest GDP country
+crime_values_high = [highest[crime] for crime in selected_crimes]
+ax1.pie(crime_values_high, labels=selected_crimes, colors=crime_colors_list, autopct='%1.1f%%', startangle=140)
+ax1.set_title(f'Crime Rates for {highest["Country"]} (Highest GDP: {highest["GDP"]})')
+
+
+# Lowest GDP country
+crime_values_low = [lowest[crime] for crime in selected_crimes]
+ax2.pie(crime_values_low, labels=selected_crimes, colors=crime_colors_list, autopct='%1.1f%%', startangle=140)
+ax2.set_title(f'Crime Rates for {lowest["Country"]} (Lowest GDP: {lowest["GDP"]})')
+
+
+plt.tight_layout()
+plt.savefig('pie_charts_gdp_extremes.png', bbox_inches='tight')
+plt.show()
+
+
+# Save color key
+with open('color_key_unique.txt', 'w') as f:
+   f.write("Color Key: Country - RGB Color\n\n")
+   for i, row in plot_df.iterrows():
+       f.write(f"{row['Country']} : {colors[i]}\n")
+
+
+print("Plot saved as bar_chart_crime_gdp.png")
+print("Color key saved as color_key_unique.txt")
